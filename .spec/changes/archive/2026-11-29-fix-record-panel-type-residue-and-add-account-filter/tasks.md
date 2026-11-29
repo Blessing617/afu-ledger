@@ -12,4 +12,4 @@
 ## 3. 验证与收尾
 - [x] 3.1 全量单测 + release 构建通过 — 验证：`./gradlew :app:testDebugUnitTest :app:assembleRelease` 成功
 - [x] 3.2 真机回归：bug 场景（收入→退出→再开）与账户筛选场景逐条走查，不删改手机既有数据 — 验证：adb 操作 + 截图留档后删除
-- [ ] 3.3 版本号升级、提交、API 推送 GitHub、发 Release、adb 覆盖安装 — 验证：GitHub 上可见新 tag/Release，`dumpsys package` 显示新版本
+- [x] 3.3 版本号升级、提交、API 推送 GitHub、发 Release、adb 覆盖安装 — 验证：GitHub 上可见新 tag/Release，`dumpsys package` 显示新版本
