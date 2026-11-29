@@ -258,6 +258,7 @@ fun AfuApp(container: AppContainer) {
                         uiState = ledgerState.history,
                         onMonthChange = ledgerViewModel::changeMonth,
                         onSelectDate = ledgerViewModel::selectDate,
+                        onAccountSelect = ledgerViewModel::selectAccount,
                         onTransactionClick = { id -> recordTarget = id },
                         onOpenReport = { navController.navigate("report") },
                     )

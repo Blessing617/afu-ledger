@@ -38,4 +38,29 @@ data class RecordUiState(
             } else {
                 selectedCategoryId != null
             }
+
+    companion object {
+        /**
+         * 面板关闭后再次打开时的「新一笔」状态。
+         *
+         * **分类必须从全量分类里按新笔的类型（支出）重新过滤**，不能沿用上一次面板
+         * 残留的 `categories` —— 那份列表是按上一次的类型（可能是收入）过滤出来的，
+         * 直接带过来就会出现「类型显示支出、分类网格却是收入分类」的脱节。
+         * 抽成纯函数是为了能直接单测这条规则。
+         */
+        fun newEntryState(
+            accounts: List<Account>,
+            allCategories: List<Category>,
+            isEditing: Boolean = false,
+        ): RecordUiState {
+            val expenseCategories = allCategories.filter { it.type == TransType.EXPENSE }
+            return RecordUiState(
+                accounts = accounts,
+                categories = expenseCategories,
+                selectedAccountId = accounts.firstOrNull()?.id,
+                selectedCategoryId = expenseCategories.firstOrNull()?.id,
+                isEditing = isEditing,
+            )
+        }
+    }
 }

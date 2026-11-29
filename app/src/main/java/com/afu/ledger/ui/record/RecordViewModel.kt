@@ -242,12 +242,12 @@ class RecordViewModel(
     fun reset() {
         saving = false
         _uiState.update { state ->
-            val categoryId = state.categories.firstOrNull()?.id
-            RecordUiState(
+            // 分类从全量里按「新的一笔」的类型重新过滤；allCategories 还没到（冷启动后
+            // 立刻开关面板的极端情况）时退回旧列表里属于支出的部分，也绝不带收入分类过来
+            val source = allCategories.ifEmpty { state.categories.filter { it.type == TransType.EXPENSE } }
+            RecordUiState.newEntryState(
                 accounts = state.accounts,
-                categories = state.categories,
-                selectedAccountId = state.accounts.firstOrNull()?.id,
-                selectedCategoryId = categoryId,
+                allCategories = source,
                 isEditing = editingTransactionId != null,
             )
         }

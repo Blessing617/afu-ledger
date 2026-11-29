@@ -60,10 +60,11 @@ class HomeViewModel(
     private val appContext: android.content.Context,
 ) : ViewModel() {
 
-    /** 明细页的月份 + 选中日期。合在一起是为了少占一个 combine 位。 */
+    /** 明细页的月份 + 选中日期 + 选中账户。合在一起是为了少占一个 combine 位。 */
     private data class DateFilter(
         val month: YearMonth = YearMonth.now(),
         val selected: LocalDate? = null,
+        val account: Long? = null,
     )
 
     private val filter = MutableStateFlow(DateFilter())
@@ -182,13 +183,21 @@ class HomeViewModel(
         filter.value = filter.value.copy(selected = date)
     }
 
-    /** 切换月历月份。跨月时清掉选中日期，否则会筛出「上个月的今天」。 */
+    /** 选中某账户筛选明细列表；传 null 或再点同一账户表示取消。只影响明细页列表。 */
+    fun selectAccount(accountId: Long?) {
+        val current = filter.value.account
+        filter.value = filter.value.copy(
+            account = if (accountId == null || accountId == current) null else accountId,
+        )
+    }
+
+    /** 切换月历月份。跨月时清掉选中日期，否则会筛出「上个月的今天」；账户筛选保留。 */
     fun changeMonth(month: YearMonth) {
-        filter.value = DateFilter(month = month, selected = null)
+        filter.value = filter.value.copy(month = month, selected = null)
     }
 
     fun showCurrentMonth() {
-        filter.value = DateFilter(month = YearMonth.now(), selected = null)
+        filter.value = filter.value.copy(month = YearMonth.now(), selected = null)
     }
 
     private fun buildState(
@@ -237,11 +246,11 @@ class HomeViewModel(
             todayLabel = todayLabel(today),
         )
 
-        // —— 明细：月份 + 选中日 ——
-        val visible = filter.selected?.let { date ->
-            val dayKey = DateFormatter.dayKey(date.atStartOfDay(zone).toInstant().toEpochMilli())
-            transactions.filter { DateFormatter.dayKey(it.occurredAt) == dayKey }
-        } ?: transactions
+        // —— 明细：月份 + 选中日 + 选中账户 ——
+        val selectedDayKey = filter.selected?.let { date ->
+            DateFormatter.dayKey(date.atStartOfDay(zone).toInstant().toEpochMilli())
+        }
+        val visible = filterHistoryList(transactions, selectedDayKey, filter.account)
 
         val groups = visible
             .groupBy { DateFormatter.dayKey(it.occurredAt) }
@@ -279,6 +288,8 @@ class HomeViewModel(
             calendarMonth = filter.month,
             selectedDate = filter.selected,
             calendarDays = buildCalendarDays(monthTransactions, zone),
+            selectedAccountId = filter.account,
+            accounts = accounts,
         )
 
         return LedgerUiState(home = home, history = history)

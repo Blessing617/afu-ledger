@@ -2,6 +2,8 @@ package com.afu.ledger.ui.history
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +55,7 @@ fun HistoryScreen(
     uiState: HistoryUiState,
     onMonthChange: (YearMonth) -> Unit,
     onSelectDate: (LocalDate?) -> Unit,
+    onAccountSelect: (Long?) -> Unit,
     onTransactionClick: (Long) -> Unit,
     onOpenReport: () -> Unit,
     modifier: Modifier = Modifier,
@@ -82,12 +85,29 @@ fun HistoryScreen(
             )
         }
 
+        if (uiState.accounts.isNotEmpty()) {
+            item(key = "account-filter") {
+                AccountFilterRow(
+                    accounts = uiState.accounts,
+                    selectedAccountId = uiState.selectedAccountId,
+                    onSelect = onAccountSelect,
+                )
+            }
+        }
+
         uiState.selectedDate?.let { date ->
             item(key = "filter-chip") {
                 FilterChip(
                     label = "${date.monthValue} 月 ${date.dayOfMonth} 日",
                     onClear = { onSelectDate(null) },
                 )
+            }
+        }
+
+        uiState.selectedAccountId?.let { accountId ->
+            val name = uiState.accounts.firstOrNull { it.id == accountId }?.name ?: "已删除账户"
+            item(key = "account-filter-chip") {
+                FilterChip(label = name, onClear = { onAccountSelect(accountId) })
             }
         }
 
@@ -125,6 +145,55 @@ fun HistoryScreen(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * 账户筛选条：横向滚动的账户胶囊，点选筛选、再点取消。
+ *
+ * 只作用于下方列表；月度汇总与月历仍显示整月全部，避免「标题说整月、数字却是单账户」。
+ */
+@Composable
+private fun AccountFilterRow(
+    accounts: List<com.afu.ledger.domain.model.Account>,
+    selectedAccountId: Long?,
+    onSelect: (Long?) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        accounts.forEach { account ->
+            val selected = account.id == selectedAccountId
+            val accent = MaterialTheme.colorScheme.primary
+            Row(
+                modifier = Modifier
+                    .clip(CapsuleShape)
+                    .background(
+                        if (selected) accent.copy(alpha = 0.16f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    )
+                    .clickable { onSelect(account.id) }
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CapsuleShape)
+                        .background(androidx.compose.ui.graphics.Color(account.colorArgb.toInt())),
+                )
+                Spacer(Modifier.width(Spacing.xs))
+                Text(
+                    text = account.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

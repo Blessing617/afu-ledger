@@ -1,6 +1,9 @@
 package com.afu.ledger.ui.home
 
+import com.afu.ledger.domain.model.Account
 import com.afu.ledger.domain.model.Money
+import com.afu.ledger.domain.model.Transaction
+import com.afu.ledger.util.DateFormatter
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -40,12 +43,39 @@ data class HistoryUiState(
     val selectedDate: LocalDate? = null,
     /** 月历格子里要显示的每日收支。 */
     val calendarDays: Map<Int, DaySummary> = emptyMap(),
+    /** 账户筛选：null = 不过滤；非空时列表只显示该账户的账单。 */
+    val selectedAccountId: Long? = null,
+    /** 账户筛选条要展示的可用账户。 */
+    val accounts: List<Account> = emptyList(),
 ) {
     val monthBalance: Money get() = Money(monthIncome.cents - monthExpense.cents)
     val isEmpty: Boolean get() = groups.isEmpty()
 
     /** 汇总卡标题：跟着月历走，避免「标题说本月、数字是别的月」。 */
     val summaryTitle: String get() = "${calendarMonth.monthValue} 月"
+}
+
+/**
+ * 明细页列表的过滤规则：日期 + 账户，两个条件可叠加。
+ *
+ * **转账按两端归属**：转出或转入账户任一端等于所选账户时，这笔转账属于该账户。
+ * 抽成纯函数是为了能直接单测筛选语义（叠加、转账归属、取消）。
+ */
+fun filterHistoryList(
+    transactions: List<Transaction>,
+    selectedDayKey: String?,
+    selectedAccountId: Long?,
+): List<Transaction> {
+    val byDay = if (selectedDayKey == null) {
+        transactions
+    } else {
+        transactions.filter { DateFormatter.dayKey(it.occurredAt) == selectedDayKey }
+    }
+    return if (selectedAccountId == null) {
+        byDay
+    } else {
+        byDay.filter { it.accountId == selectedAccountId || it.transferAccountId == selectedAccountId }
+    }
 }
 
 /** 首页待确认列表里的一行。 */
